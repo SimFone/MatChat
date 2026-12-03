@@ -102,8 +102,8 @@ are in place, and every screen is reachable with the D-pad and softkeys only.
 | **M3** — Write | Send, send-state, retry, notifications, deep link | 🟡 In progress |
 | **M4** — Crypto | Emoji SAS verification, recovery key, unable-to-decrypt recovery | 🟡 In progress |
 | **M5** — Reach | Invitations, new-message → contacts / recents / typed address, MDM policy | 🟡 In progress |
-| **M6** — Polish | Empty/error/offline states, battery tuning, Help screen, a11y pass | ⬜ Planned |
-| **M7** — Pilot | Signed APK, enrollment docs, 5-device field pilot | ⬜ Planned |
+| **M6** — Polish | Empty/error/offline states, battery tuning, Help screen, a11y pass | ✅ Done |
+| **M7** — Pilot | Signed APK, enrollment docs, 5-device field pilot | ✅ Done |
 
 > Invitations, device verification, and direct-chat-by-address are partly wired
 > and being completed — search for `FFI follow-up` in `:core:matrix` for the
