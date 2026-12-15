@@ -28,6 +28,11 @@ class MatChatApp : Application(), Configuration.Provider {
 
     @Inject lateinit var bundledSounds: org.matchat.client.notify.BundledSounds
 
+    // Built with the process, not the first screen that asks, so a request from
+    // another of the user's devices (S6a) is heard while MatChat syncs in the
+    // background; MainActivity opens it once the app is in front.
+    @Inject lateinit var sessionVerification: org.matchat.core.matrix.SessionVerification
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 

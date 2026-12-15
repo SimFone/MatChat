@@ -65,6 +65,33 @@
                 android:textColor="?attr/colorTextOnFocus" />
         </LinearLayout>
 
+        <!-- INCOMING (S6a): another of this account's devices asks to be verified. -->
+        <LinearLayout
+            android:id="@+id/group_incoming"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/incoming_accept"
+                style="@style/Widget.MatChat.Row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/verify_incoming_accept"
+                android:textSize="?attr/textSizeLabel"
+                android:textColor="?attr/colorTextOnFocus" />
+
+            <TextView
+                android:id="@+id/incoming_decline"
+                style="@style/Widget.MatChat.Row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/verify_incoming_decline"
+                android:textSize="?attr/textSizeLabel"
+                android:textColor="?attr/colorTextOnFocus" />
+        </LinearLayout>
+
         <!-- WAITING -->
         <TextView
             android:id="@+id/group_waiting"

@@ -11,7 +11,10 @@ data class SasEmoji(val symbol: String, val name: String)
 sealed interface SasState {
     data object Idle : SasState
 
-    /** Requested; waiting for the other device to accept. */
+    /** Another of this account's devices asks THIS (verified) phone to verify it. */
+    data class Incoming(val deviceName: String, val deviceId: String) : SasState
+
+    /** Requested (or an incoming request accepted); waiting for the other device. */
     data object Requested : SasState
 
     /** Compare these emojis with the other device. */

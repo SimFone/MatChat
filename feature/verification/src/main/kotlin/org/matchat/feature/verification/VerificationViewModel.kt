@@ -43,6 +43,7 @@ class VerificationViewModel @Inject constructor(
     fun onAction(action: VerificationAction) {
         when (action) {
             VerificationAction.StartSas -> viewModelScope.launch { runCatching { sas.start() } }
+            VerificationAction.AcceptIncoming -> viewModelScope.launch { sas.accept() }
             VerificationAction.ApproveSas -> viewModelScope.launch { sas.approve() }
             VerificationAction.DeclineSas -> viewModelScope.launch { sas.decline() }
             VerificationAction.ChooseRecovery ->
@@ -56,15 +57,18 @@ class VerificationViewModel @Inject constructor(
         // Do not let SAS updates clobber the recovery-key phase the user chose.
         if (_state.value.phase == Phase.RECOVERY_KEY) return
         when (sasState) {
-            SasState.Idle -> _state.update { it.copy(phase = Phase.CHOOSE, emojis = emptyList()) }
+            SasState.Idle -> toChoose(_state.value.error)
+            is SasState.Incoming -> _state.update {
+                val requester = "${sasState.deviceName} (${sasState.deviceId})"
+                it.copy(phase = Phase.INCOMING, requester = requester, error = null)
+            }
             SasState.Requested -> _state.update { it.copy(phase = Phase.WAITING_FOR_DEVICE, error = null) }
             is SasState.Comparing ->
                 _state.update { it.copy(phase = Phase.COMPARING, emojis = sasState.emojis) }
-            SasState.Success -> emitVerified()
-            SasState.Cancelled ->
-                _state.update {
-                    it.copy(phase = Phase.CHOOSE, emojis = emptyList(), error = ErrorText(ErrorText.Key.UNKNOWN))
-                }
+            SasState.Success -> emitVerified(
+                if (_state.value.requester.isEmpty()) VerificationNav.Verified else VerificationNav.OtherDeviceVerified,
+            )
+            SasState.Cancelled -> toChoose(ErrorText(ErrorText.Key.UNKNOWN))
         }
     }
 
@@ -78,7 +82,7 @@ class VerificationViewModel @Inject constructor(
             session.recoverEncryption(recoveryKey).fold(
                 onSuccess = {
                     _state.update { it.copy(busy = false) }
-                    emitVerified()
+                    emitVerified(VerificationNav.Verified)
                 },
                 onFailure = {
                     _state.update { it.copy(busy = false, error = ErrorText(ErrorText.Key.UNKNOWN)) }
@@ -89,11 +93,15 @@ class VerificationViewModel @Inject constructor(
 
     private fun cancel() {
         viewModelScope.launch { runCatching { sas.cancel() } }
-        _state.update { it.copy(phase = Phase.CHOOSE, emojis = emptyList(), error = null) }
+        toChoose(error = null)
     }
 
-    private fun emitVerified() {
-        viewModelScope.launch { navChannel.send(VerificationNav.Verified) }
+    /** Back to the method choice, dropping any emojis and incoming requester. */
+    private fun toChoose(error: ErrorText?) =
+        _state.update { it.copy(phase = Phase.CHOOSE, emojis = emptyList(), requester = "", error = error) }
+
+    private fun emitVerified(nav: VerificationNav) {
+        viewModelScope.launch { navChannel.send(nav) }
     }
 
     override fun onCleared() {

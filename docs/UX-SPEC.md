@@ -147,6 +147,18 @@ Focus: the grid is display only; only the two buttons are focusable, ↑↓.
 Softkeys: Options | Select | Cancel.
 Timeout state: "Verification timed out." + Try again.
 
+### S6a — Verify another device (incoming request)
+Shown automatically (whenever the app is in front) when another device signed in
+to **the same account** asks this phone to verify it — e.g. a new Element or
+MatChat sign-in. Only a verified phone answers, and only for its own account;
+anything else is ignored. Same screen as S6.
+Content: "‹device name› (‹device ID›) wants to be verified by this phone. Only
+accept if you just signed in there.", then `Verify it` / `Not me — decline`.
+Focus order: `Verify it` → `Not me — decline`. Initial focus: `Verify it`.
+`Verify it` → waiting → the S6 emoji comparison. Decline or Cancel cancels the
+request. Success: toast "Your other device is verified." and Back.
+Softkeys: Options | Select | Cancel.
+
 ### S7 — Recovery key entry
 Content: label, single field showing the key in 4-character groups with
 auto-advance, character counter `12 / 48`, `Continue` button.

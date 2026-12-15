@@ -13,11 +13,17 @@ class FakeSessionVerification(
     override val state: StateFlow<SasState> = _state
 
     var started = false
+    var accepted = false
     var approved = false
     var declined = false
 
     override suspend fun start() {
         started = true
+        _state.value = SasState.Requested
+    }
+
+    override suspend fun accept() {
+        accepted = true
         _state.value = SasState.Requested
     }
 

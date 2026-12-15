@@ -16,14 +16,17 @@ import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 import org.matchat.client.di.UserPreferencesEntryPoint
 import org.matchat.client.sync.BackgroundSyncStatusProvider
 import org.matchat.client.sync.SyncHosts
 import org.matchat.core.matrix.MatrixAuth
 import org.matchat.core.matrix.MatrixSessionStore
+import org.matchat.core.matrix.SessionVerification
 import org.matchat.core.model.EventId
 import org.matchat.core.model.RoomId
+import org.matchat.core.model.SasState
 import org.matchat.core.model.UserId
 import org.matchat.core.ui.key.KeyMap
 import org.matchat.core.ui.key.LogicalKey
@@ -53,6 +56,8 @@ class MainActivity : AppCompatActivity(), Navigator {
     @Inject lateinit var sessionStore: MatrixSessionStore
 
     @Inject lateinit var session: org.matchat.core.matrix.MatrixSession
+
+    @Inject lateinit var sessionVerification: SessionVerification
 
     @Inject lateinit var updateManager: org.matchat.core.update.UpdateManager
 
@@ -108,6 +113,7 @@ class MainActivity : AppCompatActivity(), Navigator {
         restoreSessionIfPresent(goHome = savedInstanceState == null || !navStartedThisProcess)
         navStartedThisProcess = true
         observeThemeChanges()
+        observeIncomingVerification()
         window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener(barFocusListener)
         checkForUpdates()
     }
@@ -123,6 +129,18 @@ class MainActivity : AppCompatActivity(), Navigator {
      *  recreate — attrs already resolved into inflated Views don't update
      *  live. Skips the current (already-applied) value on each (re)subscribe,
      *  recreating only on a genuine subsequent change. */
+    /** S6a: another of this account's devices asked this phone to verify it —
+     *  open the verification screen (whenever the app is in front) to answer. */
+    private fun observeIncomingVerification() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                sessionVerification.state.filterIsInstance<SasState.Incoming>().collect {
+                    if (navController.currentDestination?.id != R.id.verificationFragment) toVerification()
+                }
+            }
+        }
+    }
+
     private fun observeThemeChanges() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

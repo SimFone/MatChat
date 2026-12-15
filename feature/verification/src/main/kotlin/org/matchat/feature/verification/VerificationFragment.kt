@@ -41,6 +41,8 @@ class VerificationFragment : SoftkeyFragment() {
         setTitle(getString(R.string.verify_title))
 
         b.chooseDevice.setOnClickListener { viewModel.onAction(VerificationAction.StartSas) }
+        b.incomingAccept.setOnClickListener { viewModel.onAction(VerificationAction.AcceptIncoming) }
+        b.incomingDecline.setOnClickListener { viewModel.onAction(VerificationAction.Cancel) }
         b.chooseRecovery.setOnClickListener { viewModel.onAction(VerificationAction.ChooseRecovery) }
         b.sasMatch.setOnClickListener { viewModel.onAction(VerificationAction.ApproveSas) }
         b.sasNoMatch.setOnClickListener { viewModel.onAction(VerificationAction.DeclineSas) }
@@ -52,8 +54,12 @@ class VerificationFragment : SoftkeyFragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.state.collect(::render) }
                 launch {
-                    viewModel.navEvents.collect {
-                        Toast.makeText(requireContext(), R.string.verify_done, Toast.LENGTH_SHORT).show()
+                    viewModel.navEvents.collect { nav ->
+                        val done = when (nav) {
+                            VerificationNav.Verified -> R.string.verify_done
+                            VerificationNav.OtherDeviceVerified -> R.string.verify_incoming_done
+                        }
+                        Toast.makeText(requireContext(), done, Toast.LENGTH_SHORT).show()
                         navigator.back()
                     }
                 }
@@ -64,23 +70,24 @@ class VerificationFragment : SoftkeyFragment() {
     private fun render(state: VerificationState) {
         val b = binding ?: return
         b.groupChoose.isVisible = state.phase == Phase.CHOOSE
+        b.groupIncoming.isVisible = state.phase == Phase.INCOMING
         b.groupWaiting.isVisible = state.phase == Phase.WAITING_FOR_DEVICE
         b.groupCompare.isVisible = state.phase == Phase.COMPARING
         b.groupRecovery.isVisible = state.phase == Phase.RECOVERY_KEY
         b.verifyError.isVisible = state.error != null
 
-        b.verifySubtext.text = getString(
-            when (state.phase) {
-                Phase.COMPARING -> R.string.verify_compare_explanation
-                Phase.RECOVERY_KEY -> R.string.verify_recovery_explanation
-                else -> R.string.verify_choose_explanation
-            },
-        )
+        b.verifySubtext.text = when (state.phase) {
+            Phase.INCOMING -> getString(R.string.verify_incoming_explanation, state.requester)
+            Phase.COMPARING -> getString(R.string.verify_compare_explanation)
+            Phase.RECOVERY_KEY -> getString(R.string.verify_recovery_explanation)
+            else -> getString(R.string.verify_choose_explanation)
+        }
 
         if (state.phase == Phase.COMPARING) renderEmojis(state.emojis)
 
         when (state.phase) {
             Phase.CHOOSE -> FocusEngine.requestInitialFocus(b.chooseDevice)
+            Phase.INCOMING -> FocusEngine.requestInitialFocus(b.incomingAccept)
             Phase.COMPARING -> FocusEngine.requestInitialFocus(b.sasMatch)
             Phase.RECOVERY_KEY -> FocusEngine.requestInitialFocus(b.recoveryKey)
             else -> Unit

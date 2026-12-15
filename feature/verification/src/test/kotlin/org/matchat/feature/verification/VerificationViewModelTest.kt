@@ -55,6 +55,47 @@ class VerificationViewModelTest {
     }
 
     @Test
+    fun `an incoming request shows the requester, and accepting compares emojis`() = runTest {
+        val vm = subject()
+        sas.emit(SasState.Incoming(deviceName = "Element", deviceId = "ABCDEFGH"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(Phase.INCOMING, vm.state.value.phase)
+        assertEquals("Element (ABCDEFGH)", vm.state.value.requester)
+
+        vm.onAction(VerificationAction.AcceptIncoming)
+        testScheduler.advanceUntilIdle()
+        assertTrue(sas.accepted)
+        assertEquals(Phase.WAITING_FOR_DEVICE, vm.state.value.phase)
+
+        sas.emit(SasState.Comparing(listOf(SasEmoji("🐶", "Dog"))))
+        testScheduler.advanceUntilIdle()
+        assertEquals(Phase.COMPARING, vm.state.value.phase)
+    }
+
+    @Test
+    fun `finishing an incoming request reports the other device as verified`() = runTest {
+        val vm = subject()
+        sas.emit(SasState.Incoming(deviceName = "Element", deviceId = "ABCDEFGH"))
+        testScheduler.advanceUntilIdle()
+        vm.navEvents.test {
+            sas.emit(SasState.Success)
+            testScheduler.advanceUntilIdle()
+            assertEquals(VerificationNav.OtherDeviceVerified, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `declining an incoming request returns to the choice without an error`() = runTest {
+        val vm = subject()
+        sas.emit(SasState.Incoming(deviceName = "Element", deviceId = "ABCDEFGH"))
+        testScheduler.advanceUntilIdle()
+        vm.onAction(VerificationAction.Cancel)
+        testScheduler.advanceUntilIdle()
+        assertEquals(VerificationState(), vm.state.value)
+    }
+
+    @Test
     fun `recovery key path verifies via the session`() = runTest {
         session.recoverResult = Result.success(Unit)
         val vm = subject()
