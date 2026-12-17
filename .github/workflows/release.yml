@@ -146,6 +146,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
+          # Tag the commit that was built; without this GitHub tags the default
+          # branch, which is wrong for a `touchscreen` pre-release.
+          target_commitish: ${{ github.sha }}
           name: MatChat ${{ steps.ver.outputs.version }}
           generate_release_notes: true
           prerelease: ${{ github.ref_name != 'main' }}
