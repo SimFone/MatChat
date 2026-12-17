@@ -4,9 +4,12 @@
      (focus_indicator.xml), no rounded corners, no ripple. Replaces the
      earlier boxed light-green block + 2 dp border, per explicit user
      direction against a TurboText reference screenshot. Never write a
-     per-screen focus highlight. -->
+     per-screen focus highlight. state_pressed shows the same highlight
+     under a finger on touchscreen phones (no focus there); on a keypad
+     phone a pressed row is already the focused one, so nothing changes. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true" android:drawable="@drawable/focus_indicator" />
+    <item android:state_pressed="true" android:drawable="@drawable/focus_indicator" />
     <item android:state_selected="true" android:drawable="@drawable/focus_indicator" />
     <item>
         <shape android:shape="rectangle">

@@ -70,6 +70,8 @@
 
     <!-- Rows use minHeight, never a fixed height (UX-SPEC S16), specifically
          so they're free to grow at the largest font scale (AGENTS.md). -->
+    <!-- Minimum finger target on touchscreen phones (Theme.MatChat.Touch). -->
+    <dimen name="touch_target_min">48dp</dimen>
     <dimen name="row_min_height">44dp</dimen>
     <dimen name="row_min_height_compact">36dp</dimen>
     <dimen name="row_min_height_large">64dp</dimen>

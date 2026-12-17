@@ -314,6 +314,17 @@ class TimelineFragment : SoftkeyFragment(), DirectionalKeyReceiver {
         return super.onCenter()
     }
 
+    /** A tap on the centre "Send" cell sends. Hold-to-send exists because a
+     *  hardware CENTER press is easy to hit by accident; a tap on the label
+     *  is deliberate (touchscreen phones, UX-SPEC S9). */
+    override fun onCenterTap(): Boolean {
+        if (!isRecording && binding != null && viewModel.state.value.isComposeFocused) {
+            sendCompose()
+            return true
+        }
+        return onCenter()
+    }
+
     /** CENTER_HOLD (a held CENTER/ENTER) and the hardware CALL key both send
      *  while composing — CENTER_HOLD is the deliberate hold-to-confirm
      *  replacement for the plain-CENTER send [onCenter] used to do; CALL is
@@ -650,10 +661,10 @@ class TimelineFragment : SoftkeyFragment(), DirectionalKeyReceiver {
     /** Stages [attachment] and moves focus to compose_input so the caption
      *  hint and the "Send" center label are immediately visible — the same
      *  focus-restore pattern already used when a menu/dialog dismisses
-     *  (`setOnDismissListener { binding?.composeInput?.requestFocus() }`). */
+     *  (`setOnDismissListener { FocusEngine.restoreFocus(binding?.composeInput) }`). */
     private fun stageAttachment(attachment: PendingAttachment) {
         viewModel.onAction(TimelineAction.StageAttachment(attachment))
-        binding?.composeInput?.requestFocus()
+        FocusEngine.restoreFocus(binding?.composeInput)
     }
 
     /** S11 message menu, opened with CENTER on a message, image, or attachment
@@ -710,7 +721,7 @@ class TimelineFragment : SoftkeyFragment(), DirectionalKeyReceiver {
                 else -> Unit // reply lands in a later milestone
             }
         }
-        menu.setOnDismissListener { binding?.composeInput?.requestFocus() }
+        menu.setOnDismissListener { FocusEngine.restoreFocus(binding?.composeInput) }
     }
 
     /** What [openMessageMenu] needs, independent of which of the three
@@ -752,7 +763,7 @@ class TimelineFragment : SoftkeyFragment(), DirectionalKeyReceiver {
                 row.body,
                 singleLine = false,
             ) { viewModel.editMessage(row.eventId, it) }
-                .setOnDismissListener { binding?.composeInput?.requestFocus() }
+                .setOnDismissListener { FocusEngine.restoreFocus(binding?.composeInput) }
         },
     )
 
@@ -947,7 +958,7 @@ class TimelineFragment : SoftkeyFragment(), DirectionalKeyReceiver {
         }
         MenuSheet.show(requireContext(), items) { selected ->
             viewModel.toggleReaction(eventId, selected.id)
-        }.setOnDismissListener { binding?.composeInput?.requestFocus() }
+        }.setOnDismissListener { FocusEngine.restoreFocus(binding?.composeInput) }
     }
 
     /** Download the image (if needed) and write it to the gallery (Pictures). */

@@ -6,6 +6,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.EditText
+import org.matchat.core.ui.touch.Touchscreen
 
 /**
  * Hides the phone's white soft-key label bar at the bottom of the screen — on
@@ -21,6 +22,9 @@ import android.widget.EditText
  * [hideNavigation] does nothing then, and its re-hide listener leaves the bar
  * alone; MainActivity calls [showNavigation] when focus moves into a text
  * field and [hideNavigation] when it moves out.
+ *
+ * **Except on a touchscreen phone**: there the navigation bar is the only
+ * Home/Recents and must stay ([Touchscreen]); [hideNavigation] does nothing.
  *
  * Call [hideNavigation] from `onResume()` and `onWindowFocusChanged(true)`.
  *
@@ -43,6 +47,7 @@ object SystemBars {
     private fun typing(activity: Activity) = activity.currentFocus is EditText
 
     fun hideNavigation(activity: Activity) {
+        if (Touchscreen.isPresent(activity)) return
         val window = activity.window ?: return
         val decor = window.decorView
         val hide = hide@{

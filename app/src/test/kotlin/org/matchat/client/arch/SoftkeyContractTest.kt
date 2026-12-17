@@ -30,12 +30,15 @@ class SoftkeyContractTest {
 
     @Test
     fun `no feature screen sets an OnClickListener on a non-focusable touch target`() {
-        // Touch handling lives nowhere: no setOnTouchListener, no swipe/gesture APIs
-        // in feature modules (AGENTS.md §4). CENTER activation uses performClick on
-        // focusable rows, which is allowed.
+        // No touch listeners or swipe/gesture APIs in feature modules (AGENTS.md §0
+        // rule 2, §4). CENTER activation uses performClick on focusable rows, which
+        // is allowed. Named exception: the image viewer's ZoomPanImageView adds
+        // pinch/drag on top of its keypad zoom/pan, which stays the full set
+        // (docs/adr/0011) — a touchscreen extra, never the only way.
         Konsist.scopeFromProject()
             .files
             .filter { it.path.unix().contains("/feature/") }
+            .filterNot { it.path.unix().endsWith("/feature/timeline/ZoomPanImageView.kt") }
             .assertTrue { file ->
                 !file.text.contains("setOnTouchListener") &&
                     !file.text.contains("GestureDetector")

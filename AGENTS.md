@@ -18,9 +18,16 @@ you update this file in the same PR.
    `org.matrix.rustcomponents:sdk-android`. If you are writing a `/sync` parser,
    an event data class, an Olm/Megolm call, or an HTTP request to a homeserver,
    you have taken a wrong turn. Only `:core:matrix` may touch the SDK.
-2. **Do not write touch code.** No `OnClickListener` on a non-focusable view, no
-   gestures, no swipes, no `ScrollView` that only scrolls by drag. Every
-   interaction is D-pad + softkeys. See §4.
+2. **Keys first; touch is only ever an extra.** Every interaction works with
+   D-pad + softkeys alone, and nothing may need a touch. Touchscreen phones
+   are supported as well (explicit user direction, docs/adr/0011): a tap on a
+   focusable row or button fires the same click CENTER fires, the softkey
+   cells are tappable, and a few touchscreen-only extras exist (pinch/drag in
+   the image viewer, 48 dp targets, the system navigation bar left visible).
+   Touch code must never change what a key does on a keypad phone. Still
+   forbidden: an `OnClickListener` on a non-focusable view, a gesture or swipe
+   that is the only way to do something, a `ScrollView` that only scrolls by
+   drag. See §4.
 3. **Do not add discovery.** The rule is not "no federation" — it is
    ***knowing* an address is allowed; *finding* one is not.**
 
@@ -310,8 +317,9 @@ A change is done when **all** of these hold:
   allowed. Read the table in §0 before restricting anything on this basis.
 - **Reading policy once at startup.** It changes underneath you when the EMM
   pushes an update; observe the `Flow`.
-- **Assuming a touchscreen.** These devices have none. A dialog with a
-  touch-only dismiss is a bricked screen.
+- **Assuming a touchscreen.** The keypad phones have none. A dialog with a
+  touch-only dismiss is a bricked screen. (Touchscreen phones are supported
+  too — §0 rule 2 — but only as an extra on top of the keys.)
 - **Assuming Google Play Services.** No FCM, no Play Store, no Maps, no
   `com.google.android.gms.*`. Sync is a foreground service.
 - **Optimistic string sizing.** "Sign in to your homeserver" wraps to three lines

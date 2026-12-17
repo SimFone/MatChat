@@ -1,6 +1,9 @@
 # Auto-build + GitHub Release on a version bump.
 #
 # Fires when a push to main changes the gradle file that carries the version.
+# A push to `touchscreen` does the same but publishes a GitHub *pre-release*
+# (never marked latest), so the in-app updater — which reads releases/latest —
+# never offers it to keypad phones.
 # The version itself is the guard: if the tag v<versionName> already exists we
 # skip (the file changed but the version did not), otherwise we build, sign,
 # tag, and publish a Release with the APKs attached.
@@ -18,7 +21,7 @@ name: Release
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, touchscreen ]
     paths:
       - 'app/build.gradle.kts'
       - 'gradle.properties'
@@ -145,5 +148,7 @@ jobs:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: MatChat ${{ steps.ver.outputs.version }}
           generate_release_notes: true
+          prerelease: ${{ github.ref_name != 'main' }}
+          make_latest: ${{ github.ref_name == 'main' }}
           fail_on_unmatched_files: true
           files: app/build/outputs/apk/release/*.apk

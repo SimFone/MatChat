@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.util.Log
 import android.view.KeyEvent
+import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.os.bundleOf
 import androidx.lifecycle.Lifecycle
@@ -30,6 +31,7 @@ import org.matchat.core.model.SasState
 import org.matchat.core.model.UserId
 import org.matchat.core.ui.key.KeyMap
 import org.matchat.core.ui.key.LogicalKey
+import org.matchat.core.ui.key.SoftkeyKind
 import org.matchat.core.ui.nav.Navigator
 import org.matchat.core.ui.prefs.AccentColor
 import org.matchat.core.ui.prefs.TextSizePreference
@@ -38,6 +40,7 @@ import org.matchat.core.ui.prefs.UserPreferences
 import org.matchat.core.ui.softkey.DirectionalKeyReceiver
 import org.matchat.core.ui.softkey.LogicalKeyReceiver
 import org.matchat.core.ui.theme.SystemBars
+import org.matchat.core.ui.touch.Touchscreen
 import javax.inject.Inject
 
 /**
@@ -67,6 +70,8 @@ class MainActivity : AppCompatActivity(), Navigator {
 
     @Inject lateinit var contacts: org.matchat.core.contacts.ContactsRepository
 
+    private val hasTouchscreen by lazy { Touchscreen.isPresent(this) }
+
     // Read via an EntryPoint, not @Inject: Hilt's own field injection runs
     // inside super.onCreate(), too late to setTheme() before it.
     private lateinit var userPreferences: UserPreferences
@@ -95,7 +100,11 @@ class MainActivity : AppCompatActivity(), Navigator {
         setTheme(baseStyleFor(userPreferences.themeMode.value))
         theme.applyStyle(accentStyleFor(userPreferences.accentColor.value), true)
         theme.applyStyle(sizeStyleFor(userPreferences.textSize.value), true)
+        if (hasTouchscreen) theme.applyStyle(touchStyleFor(userPreferences.textSize.value), true)
         super.onCreate(savedInstanceState)
+        // Touchscreen phones: shrink the window above the on-screen keyboard so it
+        // never covers the compose strip. Keypad phones keep the default.
+        if (hasTouchscreen) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         setContentView(R.layout.activity_main)
         val host = supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment
         navController = host.navController
@@ -190,6 +199,13 @@ class MainActivity : AppCompatActivity(), Navigator {
 
     /** Layered on top of the accent overlay (Settings > Text size, UX-SPEC
      *  §S16) — also applied via theme.applyStyle(_, force = true). */
+    /** Finger-sized targets on a touchscreen phone, layered after the size
+     *  style (Theme.MatChat.Touch; Small text also raises its rows). */
+    private fun touchStyleFor(size: TextSizePreference): Int = when (size) {
+        TextSizePreference.SMALL -> org.matchat.core.ui.R.style.Theme_MatChat_Touch_Small
+        else -> org.matchat.core.ui.R.style.Theme_MatChat_Touch
+    }
+
     private fun sizeStyleFor(size: TextSizePreference): Int = when (size) {
         TextSizePreference.NORMAL -> org.matchat.core.ui.R.style.Theme_MatChat_Size_Normal
         TextSizePreference.SMALL -> org.matchat.core.ui.R.style.Theme_MatChat_Size_Small
@@ -519,6 +535,10 @@ class MainActivity : AppCompatActivity(), Navigator {
     private fun softkeysSwappedAfter(event: KeyEvent): Boolean {
         val current = userPreferences.softkeysSwapped.value
         val detected = KeyMap.detectSoftkeys(event.keyCode, userPreferences.softkeyKindSeen.value)
+            // A touchscreen phone's Back is the system bar or gesture, not a
+            // softkey, so it says nothing about the softkey layout (#44's rule
+            // is for keypad phones only).
+            ?.takeUnless { it.kind == SoftkeyKind.BACK && hasTouchscreen }
             ?: return current
         Log.d(SOFTKEY_LOG_TAG, "softkey layout detected: ${detected.kind} swapped=${detected.swapped}")
         lifecycleScope.launch {

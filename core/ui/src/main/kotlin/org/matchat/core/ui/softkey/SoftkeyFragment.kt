@@ -100,9 +100,11 @@ abstract class SoftkeyFragment : Fragment(), LogicalKeyReceiver {
         chrome = binding
         inflater.inflate(contentLayoutId, binding.chromeContent, true)
         renderSoftkeys()
-        // Tapping a softkey label behaves exactly like its hardware key (useful on
-        // an emulator / touch device; a no-op on a real feature phone).
-        binding.chromeSoftkeys.onKey = { key -> onLogicalKey(key) }
+        // Tapping a softkey label behaves like its hardware key (touch phones and
+        // emulators; never happens on a keypad phone). A tapped centre cell goes
+        // to [onCenterTap], so a screen can treat a deliberate tap differently
+        // from a hardware CENTER press (S9: a tap on "Send" sends).
+        binding.chromeSoftkeys.onKey = { key -> if (key == LogicalKey.CENTER) onCenterTap() else onLogicalKey(key) }
         onContentViewCreated(binding.chromeContent.getChildAt(0))
         observeSoftkeySwap()
         observeSyncState()
@@ -206,6 +208,10 @@ abstract class SoftkeyFragment : Fragment(), LogicalKeyReceiver {
         requireActivity().onBackPressedDispatcher.onBackPressed()
         return true
     }
+
+    /** The centre softkey cell was tapped (touchscreen only). Default: the same
+     *  as a CENTER press. */
+    protected open fun onCenterTap(): Boolean = onCenter()
 
     /** CENTER. Default: activate the focused view (rows are the click target). */
     protected open fun onCenter(): Boolean {

@@ -6,14 +6,19 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.util.AttributeSet
+import android.view.GestureDetector
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 
 /**
- * A non-touch image canvas for feature phones (S9 image viewer). The image opens
+ * An image canvas for feature phones (S9 image viewer). The image opens
  * fit-to-screen; `#` zooms in, `*` zooms out, and the D-pad pans once the image is
- * larger than the screen. There is no pinch or drag — everything is a key press,
- * so the whole gesture set works on a hardware keypad (AGENTS.md §4).
+ * larger than the screen. Every action is a key press, so the whole set works on
+ * a hardware keypad (AGENTS.md §4). On a touchscreen phone the same view also
+ * takes pinch (zoom), drag (pan) and double-tap (back to fit) — extras on top of
+ * the keys, never a replacement for them.
  *
  * The view is focusable so it receives D-pad and keypad key events through the
  * normal platform dispatch (MainActivity passes directional and star/pound keys
@@ -37,6 +42,48 @@ class ZoomPanImageView @JvmOverloads constructor(
     init {
         isFocusable = true
         isFocusableInTouchMode = true
+    }
+
+    private val scaleDetector = ScaleGestureDetector(
+        context,
+        object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                zoom = (zoom * detector.scaleFactor).coerceIn(FIT, ZOOM_LEVELS.last())
+                if (zoom <= FIT) {
+                    panX = 0f
+                    panY = 0f
+                }
+                clampPan()
+                invalidate()
+                return true
+            }
+        },
+    )
+
+    private val gestureDetector = GestureDetector(
+        context,
+        object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+                pan(-distanceX, -distanceY)
+                return true
+            }
+
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                resetView()
+                return true
+            }
+        },
+    )
+
+    // Touchscreen only: a keypad phone never delivers a MotionEvent here.
+    @Suppress("ClickableViewAccessibility") // no click action; zoom/pan are also on the keys
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (bitmap == null) return super.onTouchEvent(event)
+        scaleDetector.onTouchEvent(event)
+        if (!scaleDetector.isInProgress) gestureDetector.onTouchEvent(event)
+        return true
     }
 
     fun setBitmap(bmp: Bitmap?) {

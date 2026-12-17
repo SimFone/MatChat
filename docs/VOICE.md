@@ -147,7 +147,8 @@ in raises a full-screen intent.
 - **CALL answers, END hangs up.** These phones have real call keys and users have
   thirty years of muscle memory. During an incoming call CALL = Answer and
   END = Decline; in a call, END = Hang up. This is the one place the global key
-  map gains meanings, and `docs/UX-SPEC.md §2` records it.
+  map gains meanings, and `docs/UX-SPEC.md §2` records it. The centre softkey
+  reads "Answer" while ringing, so CENTER (or tapping it) answers too.
 - **A cell call always wins.** If the PSTN rings during a MatChat call, the cell
   call takes the audio. Use a **self-managed `ConnectionService`** (API 26+) so
   the platform arbitrates properly; on API 24–25, fall back to `AudioManager`

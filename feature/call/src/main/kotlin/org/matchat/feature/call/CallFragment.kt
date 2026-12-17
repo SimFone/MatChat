@@ -137,12 +137,18 @@ class CallFragment : SoftkeyFragment() {
         else -> false
     }
 
-    override fun onCenter(): Boolean {
-        if (viewModel.session.value.phase == CallPhase.CONNECTED) {
-            viewModel.toggleMute()
-            return true
+    override fun onCenter(): Boolean = when (viewModel.session.value.phase) {
+        // The centre label reads "Answer" while ringing, so CENTER (or a tap on
+        // it) answers, like the CALL key.
+        CallPhase.RINGING -> {
+            withMic { viewModel.answer() }
+            true
         }
-        return false
+        CallPhase.CONNECTED -> {
+            viewModel.toggleMute()
+            true
+        }
+        else -> false
     }
 
     override fun onOptions(): Boolean {

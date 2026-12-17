@@ -25,8 +25,14 @@
      layers first, so this is a safety net, not the normal path) — fully
      baked (Base.Light + Green), not a bare alias to an overlay, since an
      overlay's parent="" means it resolves nothing on its own. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.MatChat.Base.Light" parent="Theme.AppCompat.Light.NoActionBar">
+        <!-- Android 15 forces edge-to-edge on apps targeting API 35, which put
+             the title bar under the status bar and let the on-screen keyboard
+             cover the compose strip on touchscreen phones. Opt out, so the
+             window fits between the system bars as on every older Android.
+             Ignored below API 35 (every keypad phone we support). -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
         <item name="colorSurface">@color/palette_paper</item>
         <item name="colorSurfaceBright">@color/palette_paper_bright</item>
         <item name="colorSurfaceInverse">@color/palette_ink</item>
@@ -59,6 +65,12 @@
          the encrypted indicator and the link text keep their contrast
          against a dark surface (colors.xml). -->
     <style name="Theme.MatChat.Base.Dark" parent="Theme.AppCompat.NoActionBar">
+        <!-- Android 15 forces edge-to-edge on apps targeting API 35, which put
+             the title bar under the status bar and let the on-screen keyboard
+             cover the compose strip on touchscreen phones. Opt out, so the
+             window fits between the system bars as on every older Android.
+             Ignored below API 35 (every keypad phone we support). -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
         <item name="colorSurface">@color/palette_black</item>
         <item name="colorSurfaceBright">@color/palette_tt_surface</item>
         <item name="colorSurfaceInverse">@color/palette_tt_surface</item>
@@ -260,6 +272,20 @@
     <!-- Manifest default / fallback — see the file header. Baked with the
          Normal (large) size set and the MatChat (icon indigo) accent, matching the default
          preferences (SharedPreferencesUserPreferences). -->
+    <!-- Touchscreen phones only (MainActivity layers these after the size
+         style, when the phone reports a touchscreen): finger-sized targets,
+         48 dp at least. Keypad phones never get them, so their layout is
+         unchanged (UX-SPEC §1). -->
+    <style name="Theme.MatChat.Touch" parent="">
+        <item name="softkeyBarHeight">@dimen/touch_target_min</item>
+    </style>
+
+    <!-- Small text has rows below 48 dp; raise them too. -->
+    <style name="Theme.MatChat.Touch.Small" parent="Theme.MatChat.Touch">
+        <item name="rowMinHeight">@dimen/touch_target_min</item>
+        <item name="rowMinHeightCompact">@dimen/touch_target_min</item>
+    </style>
+
     <style name="Theme.MatChat" parent="Theme.MatChat.Base.Light">
         <item name="colorFocusAccent">@color/accent_matchat</item>
         <item name="colorAccent">?attr/colorFocusAccent</item>
@@ -315,6 +341,12 @@
     <!-- The MenuSheet dialog: bottom-anchored, non-floating, BACK dismisses. Uses
          a plain (non-AppCompat) dialog theme so a non-floating window is allowed. -->
     <style name="Theme.MatChat.Menu" parent="@android:style/Theme.DeviceDefault.Light.Dialog">
+        <!-- Android 15 forces edge-to-edge on apps targeting API 35, which put
+             the title bar under the status bar and let the on-screen keyboard
+             cover the compose strip on touchscreen phones. Opt out, so the
+             window fits between the system bars as on every older Android.
+             Ignored below API 35 (every keypad phone we support). -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowContentOverlay">@null</item>

@@ -43,6 +43,16 @@ Every screen has three fixed bands:
   cell shows a brief flat press-darken (no ripple) so a user on a phone whose
   hardware softkeys don't work gets visible confirmation. A no-op on a real
   non-touch feature phone.
+- **Touchscreen phones** (docs/adr/0011). Everything above still holds and
+  is still how a keypad phone works; a phone that reports a touchscreen
+  also gets: a tap on any row or button activates it (the same action as
+  CENTER on it); the system navigation bar stays visible (it is the only
+  Home/Recents there); the softkey bar and every row are at least 48 dp
+  tall; the window shrinks above the on-screen keyboard; a pressed row
+  shows the focus highlight; and opening a room or closing a menu does not
+  put the cursor in a text field (which would pop the keyboard up unasked).
+  Lists also scroll by drag there. Android 15+ never draws the app under
+  the status bar or navigation bar.
 - Content never scrolls by pixel drag. It scrolls because focus moved.
   One documented exception (S9, long-message round): a message bubble
   taller than the visible list area scrolls in small fixed steps (~0.75")
@@ -296,14 +306,18 @@ Empty: "No messages yet. Say hello."
 
 **Full-screen image viewer** (reached from an image message's `Open`): the
 image fills the screen; `#` zooms in, `*` zooms out, the D-pad / 2468 pan, `0`
-resets, Back returns. Softkeys: Options | | Back — Options offers `Save to
+resets, Back returns. On a touchscreen phone, pinch also zooms, drag pans
+and a double tap resets. Softkeys: Options | | Back — Options offers `Save to
 gallery` and `Save to files` (same destinations and permission behaviour as
 the S11 items above), acting on the image already on screen.
 
 ### S10 — Compose (input focused)
 The input strip expands to 5 lines max as text grows; the timeline shrinks.
 System IME (T9 / multi-tap) provides text entry — we never draw a keyboard.
-Softkeys while the input is focused: Options | **Send** | Back.
+Softkeys while the input is focused: Options | **Send** | Back. On the
+keypad, Send is a held CENTER (or the CALL key): a quick CENTER press is
+ignored, since it is easy to hit by accident. A **tap** on the Send cell
+(touchscreen phones) sends at once — a tap is deliberate.
 Options: Clear · Cancel.
 Sending an empty message is a no-op, not an error.
 

@@ -11,12 +11,23 @@ import android.view.ViewGroup
  */
 object FocusEngine {
 
-    /** Give [target] focus now, or on the next layout pass if it is not yet laid out. */
+    /** Give [target] focus now, or on the next layout pass if it is not yet laid out.
+     *  Skipped in touch mode: there is no focus highlight to place, and focusing a
+     *  text field there would pop up the on-screen keyboard unasked. Keypad
+     *  phones never enter touch mode, so they are unaffected. */
     fun requestInitialFocus(target: View?) {
         target ?: return
+        if (target.isInTouchMode) return
         if (!target.requestFocus()) {
             target.post { target.requestFocus() }
         }
+    }
+
+    /** Put focus back on [target] after a menu or dialog closes. Skipped in touch
+     *  mode, for the same reason as [requestInitialFocus]. */
+    fun restoreFocus(target: View?) {
+        if (target == null || target.isInTouchMode) return
+        target.requestFocus()
     }
 
     /**
